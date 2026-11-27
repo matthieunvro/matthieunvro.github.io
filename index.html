@@ -221,6 +221,18 @@ dialog[open]{display:grid;place-items:center}
   var onScroll = function(){ top.classList.toggle('solid', scrollY > 40); };
   addEventListener('scroll', onScroll, {passive:true}); onScroll();
 
+  // In-page links: scroll without adding #section to the URL
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var id = a.getAttribute('href').slice(1);
+      var el = id ? document.getElementById(id) : null;
+      e.preventDefault();
+      if (el) el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth'});
+      else scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+  if (location.hash) history.replaceState(null, '', location.pathname);
+
   // Hero: lighter file on phones
   var hv = document.getElementById('heroVideo');
   if (reduce || saveData) { hv.remove(); }

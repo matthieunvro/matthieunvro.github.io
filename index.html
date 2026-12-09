@@ -94,6 +94,29 @@ h2{font-weight:700;font-size:clamp(34px,5.6vw,72px);line-height:1;letter-spacing
 .contact .links{display:flex;flex-direction:column;gap:6px;margin-top:32px;font-size:clamp(20px,2.4vw,30px);font-weight:500}
 .contact .links a{text-decoration:none;border-bottom:1px solid transparent;width:fit-content}
 .contact .links a:hover{border-color:currentColor}
+/* Quote form */
+.quote{display:grid;gap:14px;margin-top:clamp(36px,5vw,56px);max-width:760px}
+@media(min-width:700px){.quote{grid-template-columns:1fr 1fr}.quote .full{grid-column:1/-1}}
+.quote label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.quote input,.quote select,.quote textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;width:100%}
+.quote textarea{min-height:130px;resize:vertical}
+.quote input:focus,.quote select:focus,.quote textarea:focus{outline:none;border-color:var(--sky)}
+.quote .hp{position:absolute;left:-9999px}
+.quote .btn{width:fit-content}
+.status{font-size:15px;color:var(--mute);min-height:1.5em}
+.status.ok{color:#7fd69a}.status.err{color:#ff8a80}
+.alt{margin-top:40px;color:var(--mute);font-size:15px}
+.socials{display:flex;gap:18px;margin-top:22px;font-size:17px;font-weight:600}
+.socials a{text-decoration:none;opacity:.85}.socials a:hover{opacity:1}
+
+/* Testimonials */
+.quotes{display:grid;gap:clamp(14px,2vw,24px);margin-top:clamp(40px,6vw,72px);grid-template-columns:1fr}
+@media(min-width:820px){.quotes{grid-template-columns:1fr 1fr}}
+.quotes figure{background:var(--panel);border-radius:22px;padding:32px 28px}
+.quotes blockquote{font-size:clamp(19px,1.8vw,23px);line-height:1.4;letter-spacing:-.01em}
+.quotes figcaption{margin-top:18px;color:var(--mute);font-size:15px}
+.quotes figcaption b{color:var(--ink);font-weight:600}
+
 footer{border-top:1px solid var(--line);padding:24px var(--pad);color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
@@ -188,18 +211,38 @@ dialog[open]{display:grid;place-items:center}
     </div>
   </section>
 
+  <section id="avis" hidden>
+    <div class="wrap">
+      <h2>Ils ont fait voler leur lieu.</h2>
+      <div class="quotes" id="quotes"></div>
+    </div>
+  </section>
+
   <section class="contact" id="contact">
     <div class="wrap">
       <h2>Parlons de votre lieu.</h2>
-      <p class="lede">Décrivez votre lieu et ce que vous voulez montrer. Je vous réponds avec une proposition.</p>
+      <p class="lede">Décrivez votre lieu et ce que vous voulez montrer. Je vous réponds sous 48 h avec une proposition.</p>
+      <form class="quote" id="quote" action="https://formsubmit.co/matthieu.nvro@gmail.com" method="POST">
+        <input type="hidden" name="_subject" value="Demande de devis Nav'eager">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_captcha" value="false">
+        <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label>Nom<input name="nom" required autocomplete="name"></label>
+        <label>Lieu ou structure<input name="lieu" required autocomplete="organization" placeholder="Salle, club, restaurant…"></label>
+        <label>Email<input type="email" name="email" required autocomplete="email"></label>
+        <label>Téléphone<input type="tel" name="telephone" autocomplete="tel" placeholder="Facultatif"></label>
+        <label>Type de lieu<select name="type"><option>Salle de sport</option><option>Club ou centre sportif</option><option>Restaurant, bar, hôtel</option><option>Événement</option><option>Autre</option></select></label>
+        <label>Ville<input name="ville" autocomplete="address-level2" placeholder="Montpellier"></label>
+        <label class="full">Votre projet<textarea name="message" required placeholder="Ce que vous voulez montrer, l'usage prévu (site, Instagram…), une date idéale."></textarea></label>
+        <div class="full"><button class="btn btn-light" type="submit">Envoyer la demande</button></div>
+        <p class="status full" id="quoteStatus" role="status" aria-live="polite"></p>
+      </form>
+      <p class="alt">Ou directement :</p>
       <div class="links">
         <a href="mailto:matthieu.nvro@gmail.com">matthieu.nvro@gmail.com</a>
         <a href="tel:+33783376405">07 83 37 64 05</a>
       </div>
-      <div class="btns">
-        <a class="btn btn-light" href="mailto:matthieu.nvro@gmail.com?subject=Projet%20vid%C3%A9o%20drone">Écrire un email</a>
-        <a class="btn btn-ghost" href="tel:+33783376405">Appeler</a>
-      </div>
+      <div class="socials" id="socials" hidden></div>
     </div>
   </section>
 </main>
@@ -212,6 +255,65 @@ dialog[open]{display:grid;place-items:center}
 </dialog>
 
 <script>
+// À remplir : laisser vide masque l'élément correspondant.
+var SITE = {
+  instagram: '',   // ex. 'naveager.fpv' (sans @)
+  tiktok: '',      // ex. 'naveager' (sans @)
+  goatcounter: '', // ex. 'naveager' pour https://naveager.goatcounter.com
+  testimonials: [
+    // { quote: 'Texte exact validé par le client.', name: 'Prénom Nom', role: 'Gérant, All Season' },
+    // { quote: '…', name: '…', role: 'Coach, CrossFit Heart Of Pirates' }
+  ]
+};
+(function(){
+  function esc(t){ var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+  // Testimonials
+  if (SITE.testimonials.length) {
+    document.getElementById('quotes').innerHTML = SITE.testimonials.map(function(t){
+      return '<figure><blockquote>« ' + esc(t.quote) + ' »</blockquote><figcaption><b>' + esc(t.name) + '</b>, ' + esc(t.role) + '</figcaption></figure>';
+    }).join('');
+    document.getElementById('avis').hidden = false;
+  }
+
+  // Social links
+  var soc = [];
+  if (SITE.instagram) soc.push('<a href="https://www.instagram.com/' + encodeURIComponent(SITE.instagram) + '/" target="_blank" rel="noopener">Instagram</a>');
+  if (SITE.tiktok) soc.push('<a href="https://www.tiktok.com/@' + encodeURIComponent(SITE.tiktok) + '" target="_blank" rel="noopener">TikTok</a>');
+  if (soc.length) { var s = document.getElementById('socials'); s.innerHTML = soc.join(''); s.hidden = false; }
+
+  // GoatCounter (sans cookies, pas de bandeau RGPD requis)
+  if (SITE.goatcounter) {
+    var g = document.createElement('script');
+    g.async = true; g.src = '//gc.zgo.at/count.js';
+    g.dataset.goatcounter = 'https://' + SITE.goatcounter + '.goatcounter.com/count';
+    document.head.appendChild(g);
+  }
+  function track(name){ if (window.goatcounter && goatcounter.count) goatcounter.count({path: name, title: name, event: true}); }
+
+  // Quote form: AJAX send, mailto fallback
+  var form = document.getElementById('quote'), st = document.getElementById('quoteStatus');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    if (form._honey.value) return;
+    var btn = form.querySelector('button'); btn.disabled = true;
+    st.className = 'status full'; st.textContent = 'Envoi…';
+    fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
+      method: 'POST', headers: {'Accept': 'application/json'}, body: new FormData(form)
+    }).then(function(r){ return r.json().then(function(j){ if (!r.ok || j.success === 'false' || j.success === false) throw 0; }); })
+    .then(function(){
+      form.reset(); st.className = 'status full ok';
+      st.textContent = 'Merci, demande reçue. Je vous réponds sous 48 h.';
+      track('devis-envoye');
+    }).catch(function(){
+      st.className = 'status full err';
+      st.innerHTML = 'Envoi impossible. Écrivez-moi à <a href="mailto:matthieu.nvro@gmail.com">matthieu.nvro@gmail.com</a>.';
+    }).then(function(){ btn.disabled = false; });
+  });
+  document.querySelectorAll('a[href^="mailto:"],a[href^="tel:"]').forEach(function(a){
+    a.addEventListener('click', function(){ track(a.href.indexOf('tel:') === 0 ? 'clic-tel' : 'clic-email'); });
+  });
+})();
 (function(){
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var saveData = navigator.connection && navigator.connection.saveData;
